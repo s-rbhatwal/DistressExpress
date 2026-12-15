@@ -7,7 +7,8 @@ using UnityEngine;
 public enum TileType
 {
     Linear,
-    Radial
+    Radial,
+    Loopie
 }
 public class motiontransformer : MonoBehaviour
 {
@@ -27,6 +28,7 @@ public class motiontransformer : MonoBehaviour
 
     BoxCollider BoxRailCollider;
     SphereCollider SphereRailCollider;
+    CapsuleCollider LoopieRailCollider;
     trainscript TrainTouchingThisRail;
 
     // Start is called before the first frame update
@@ -159,7 +161,7 @@ public class motiontransformer : MonoBehaviour
                                     ReturnFoundTrain = null;// the train is moving faster than allowed on the curve- so consider this a non collision, by setting this to null
                                 }
                                 else
-                                { 
+                                {
                                     UnityEngine.Debug.Log("Train colliding with this curved rail");
                                 }
                             }
@@ -168,6 +170,28 @@ public class motiontransformer : MonoBehaviour
                     }
                 }
                 break;
+
+            case (TileType.Loopie):
+
+                //LoopieRailCollider.bounds here is the tight fitting cuboid that _contains_ the loopie's capsule
+                Collider[] CollidersHittingLoopieBox = Physics.OverlapBox(LoopieRailCollider.bounds.center, LoopieRailCollider.bounds.extents, Quaternion.identity, CollisionCheckTargetLayer, QueryTriggerInteraction.Collide);
+
+                if (DebugPrintCollisionInfo)
+                {
+                    UnityEngine.Debug.Log("Train colliding with this rail");
+                }
+
+                foreach (Collider col in CollidersHittingLoopieBox)
+                {
+                    trainscript FoundTrain = col.GetComponent<trainscript>();
+                    if (FoundTrain != null)
+                    {
+                        ReturnFoundTrain = col.gameObject.GetComponent<trainscript>();
+
+                    }
+                }
+                break;
+
         }
 
 
