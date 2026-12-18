@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Numerics;
 using UnityEngine;
+using Vector3 = UnityEngine.Vector3;
 
 public class trainscript : MonoBehaviour
 {
@@ -140,6 +142,18 @@ public class trainscript : MonoBehaviour
                     Vector3 SphereCenterToTrain = Vector3.Normalize(transform.position - CurrentRail.GetCircleCenter());
                     Vector3 Flattened_SphereCenterToTrain = Vector3.ProjectOnPlane(SphereCenterToTrain, CurrentRail.GetConstraintNormalDirection());
                     transform.position = CurrentRail.GetCircleCenter() + (CurrentRail.GetCircleRadius() * Vector3.Normalize(Flattened_SphereCenterToTrain));
+                    break;
+
+
+                case TileType.Loopie:
+
+                    Vector3 LoopieStartPointToObject = transform.position - CurrentRail.GetLoopieStartingPoint() ;
+                    float TrainDistanceHorizDir = Vector3.Dot(LoopieStartPointToObject, CurrentRail.GetLoopieHorizDir());
+                    TrainDistanceHorizDir = Mathf.Max(0.0f, TrainDistanceHorizDir);
+                    float t = TrainDistanceHorizDir / CurrentRail.GetLoopieHorizLen();
+                    Vector3 RadialOffset = UnityEngine.Quaternion.AngleAxis(t * 360.0f, CurrentRail.GetLoopieHorizDir()) * CurrentRail.GetLoopieRadiusWorldVecDown();
+                    Vector3 ForwardOffset = TrainDistanceHorizDir * CurrentRail.GetLoopieHorizDir();
+                    transform.position = CurrentRail.GetLoopieStartingPoint() + RadialOffset + ForwardOffset;
                     break;
             }
 

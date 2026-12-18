@@ -28,15 +28,16 @@ public class motiontransformer : MonoBehaviour
 
     BoxCollider BoxRailCollider;
     SphereCollider SphereRailCollider;
-    CapsuleCollider LoopieRailCollider;
+    BoxCollider LoopieRailCollider;
     trainscript TrainTouchingThisRail;
+    Vector3 CurrentLoopieStartingPoint;//0 if not used
 
     // Start is called before the first frame update
     void Start()
     {
         BoxRailCollider = GetComponent<BoxCollider>();//linear rail
         SphereRailCollider = GetComponent<SphereCollider>();//quarter circle rail
-        LoopieRailCollider = GetComponent<CapsuleCollider>();//loopie rail
+        LoopieRailCollider = GetComponent<BoxCollider>();//loopie rail
         RailTile = SelectableTile.GetComponent<selectabletile>();
     }
 
@@ -94,6 +95,48 @@ public class motiontransformer : MonoBehaviour
             return SphereRailCollider.bounds.extents.x;
         }
         return 0;
+    }
+
+    public Vector3 GetLoopieStartingPoint()
+    {
+        if (ThisTileType == TileType.Loopie)
+        {
+            return CurrentLoopieStartingPoint;
+        }
+        return Vector3.zero;
+    }
+
+    public Vector3 GetLoopieCenterPoint()
+    {
+        if (ThisTileType == TileType.Loopie)
+        {
+            return transform.position;
+        }
+        return Vector3.zero;
+    }
+    public Vector3 GetLoopieHorizDir()
+    {
+        if (ThisTileType == TileType.Loopie)
+        {
+            return transform.up;
+        }
+        return Vector3.zero;
+    }
+    public float GetLoopieHorizLen()
+    {
+        if (ThisTileType == TileType.Loopie)
+        {
+            return transform.localScale.y;
+        }
+        return 0;
+    }
+    public Vector3 GetLoopieRadiusWorldVecDown()
+    {
+        if (ThisTileType == TileType.Loopie)
+        {
+            return ((transform.localScale.x / 2.0f) * transform.forward);
+        }
+        return Vector3.zero;
     }
 
     trainscript RailCheckTrainFound()
@@ -174,19 +217,18 @@ public class motiontransformer : MonoBehaviour
 
             case (TileType.Loopie):
 
-                //LoopieRailCollider.bounds here is the tight fitting cuboid that _contains_ the loopie's capsule
                 Collider[] CollidersHittingLoopieBox = Physics.OverlapBox(LoopieRailCollider.bounds.center, LoopieRailCollider.bounds.extents, Quaternion.identity, CollisionCheckTargetLayer, QueryTriggerInteraction.Collide);
-
-                if (DebugPrintCollisionInfo)
-                {
-                    UnityEngine.Debug.Log("Train colliding with this rail");
-                }
 
                 foreach (Collider col in CollidersHittingLoopieBox)
                 {
                     trainscript FoundTrain = col.GetComponent<trainscript>();
                     if (FoundTrain != null)
                     {
+                        if (DebugPrintCollisionInfo)
+                        {
+                            UnityEngine.Debug.Log("Train colliding with this rail");
+                        }
+
                         ReturnFoundTrain = col.gameObject.GetComponent<trainscript>();
 
                     }
@@ -210,10 +252,34 @@ public class motiontransformer : MonoBehaviour
             }
             FoundTrain.IncrementTouchingRailCount();
             TrainTouchingThisRail = FoundTrain;
-            float VelDotRail = Vector3.Dot(ConstraintForwardDirection, FoundTrain.GetCurrentVelocity());
-            bool TrainMovingForward = (VelDotRail >= 0);
-            bool TrainAtStandStill = (VelDotRail == 0);
-            OnTrainEnterRail(TrainMovingForward, TrainAtStandStill, FoundTrain);
+            if (ThisTileType == TileType.Linear)
+            {
+                float VelDotRail = Vector3.Dot(ConstraintForwardDirection, FoundTrain.GetCurrentVelocity());
+                bool TrainMovingForward = (VelDotRail >= 0);
+                bool TrainAtStandStill = (VelDotRail == 0);
+                OnTrainEnterRail(TrainMovingForward, TrainAtStandStill, FoundTrain);
+            }
+            if (ThisTileType == TileType.Loopie)
+            {
+                Vector3 LoopieEndPointOne  = GetLoopieCenterPoint() + (GetLoopieHorizDir() * (GetLoopieHorizLen()/2.0f));
+                Vector3 LoopieEndPointTwo = GetLoopieCenterPoint() - (GetLoopieHorizDir() * (GetLoopieHorizLen() / 2.0f));
+
+                Vector3 VecFromPointOne = FoundTrain.transform.position - LoopieEndPointOne;
+                Vector3 ProjectedVecFromPointOne = Vector3.Project(VecFromPointOne, GetLoopieHorizDir());
+
+                Vector3 VecFromPointTwo = FoundTrain.transform.position - LoopieEndPointTwo;
+                Vector3 ProjectedVecFromPointTwo = Vector3.Project(VecFromPointTwo, GetLoopieHorizDir());
+
+                if (ProjectedVecFromPointOne.sqrMagnitude < ProjectedVecFromPointTwo.sqrMagnitude)
+                {
+                    CurrentLoopieStartingPoint = LoopieEndPointOne;
+                }
+                else
+                {
+                    CurrentLoopieStartingPoint = LoopieEndPointTwo;
+                }
+
+            }
             FoundTrain.SetCurrentRail(this);
         }
         else if (FoundTrain == null && TrainTouchingThisRail != null)//On Train Exit:
@@ -222,6 +288,7 @@ public class motiontransformer : MonoBehaviour
             {
                 UnityEngine.Debug.Log("exited rail");
             }
+            CurrentLoopieStartingPoint = Vector3.zero;
             TrainTouchingThisRail.DecrementTouchingRailCount();
             TrainTouchingThisRail = null;
             //dont set current rail to null, because that's the trains job, and it should only happen when the train's TouchingRailCount = 0
