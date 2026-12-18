@@ -10,7 +10,8 @@ public class selectabletile : MonoBehaviour
     public Material DefaultMaterial;
     public Material SelectMaterial;
     playertilemover TileMover;
-
+    public GameObject TileSelectionCollider;
+    public bool AllowRotate = true;
     public float TrainVelocityIncrease;
 
     // Start is called before the first frame update
@@ -22,6 +23,10 @@ public class selectabletile : MonoBehaviour
         transform.position = new Vector3(RoundToNearestTileUnit(TileMover.TileSize, transform.position.x), RoundToNearestTileUnit(TileMover.TileSize, transform.position.y), RoundToNearestTileUnit(TileMover.TileSize, transform.position.z));
     }
 
+    public BoxCollider GetTileSelectionCollider()
+    {
+        return TileSelectionCollider.GetComponent<BoxCollider>();
+    }
     float RoundToNearestTileUnit(int TileUnitSize, float RawNumber)
     {
         int Division = (((int)(RawNumber)) / TileUnitSize);

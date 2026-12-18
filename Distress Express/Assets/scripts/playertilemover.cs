@@ -8,6 +8,11 @@ public enum TileMoverState
     TileUnselected,
     TileSelected
 }
+class TileMoverOverlapData
+{
+    public bool CollidingWithNonTile = false;
+    public selectabletile CollidingTile = null;
+}
 public class playertilemover : MonoBehaviour
 {
     public int TileSize = 5;
@@ -70,12 +75,12 @@ public class playertilemover : MonoBehaviour
         if (TileMoverMoveAttempted)
         {
             bool AllowTileMove = false;
-            Vector3 PotentialFuturePosition = transform.position + (new Vector3(HorizStep, 0, VertStep) * (float)(TileSize));
-            selectabletile CollidingTile = CheckTileMoverOverlap(PotentialFuturePosition);
+            Vector3 MoveOffset = (new Vector3(HorizStep, 0, VertStep) * (float)(TileSize));
+            TileMoverOverlapData Result = CheckTileMoverOverlap(MoveOffset);
 
             if (State == TileMoverState.TileSelected)//tile currently selected and being moved
             {
-                if (CollidingTile == null)
+                if (Result.CollidingTile == null && Result.CollidingWithNonTile == false)
                 {
                     AllowTileMove = true;
                 }
@@ -89,7 +94,7 @@ public class playertilemover : MonoBehaviour
                 {
                     FocusedTile.PutTileBackDown();
                 }
-                FocusedTile = CollidingTile;
+                FocusedTile = Result.CollidingTile;
                 if (FocusedTile != null)
                 {
                     FocusedTile.HoverTile();
@@ -98,7 +103,7 @@ public class playertilemover : MonoBehaviour
 
             if (AllowTileMove)
             {
-                transform.position = PotentialFuturePosition;
+                transform.position += MoveOffset;
                 if (State == TileMoverState.TileSelected)
                 {
                     FocusedTile.transform.position = transform.position;
@@ -106,7 +111,7 @@ public class playertilemover : MonoBehaviour
             }
         }
 
-        if (State == TileMoverState.TileSelected)
+        if (State == TileMoverState.TileSelected && FocusedTile.AllowRotate)
         {
             if (Input.GetKeyDown("q"))
             {
@@ -119,34 +124,53 @@ public class playertilemover : MonoBehaviour
         }
     }
 
-    selectabletile CheckTileMoverOverlap(Vector3 PotentialFuturePosition)
+    TileMoverOverlapData CheckTileMoverOverlap(Vector3 TileMoverStep)
     {
-        Collider[] hitColliders = Physics.OverlapBox(PotentialFuturePosition, TileMoverCollider.bounds.extents, Quaternion.identity, CollisionCheckTargetLayer, QueryTriggerInteraction.Collide);
+        TileMoverOverlapData Result = new TileMoverOverlapData();
+        Debug.Log("Checking Overlap");
+        BoxCollider OverlapChecker = TileMoverCollider;
+        if (State == TileMoverState.TileSelected)
+        {
+            OverlapChecker = FocusedTile.GetTileSelectionCollider();
+            Debug.Log("Using TileSelectionCollider");
+
+        }
+        Collider[] hitColliders = Physics.OverlapBox(TileMoverStep + OverlapChecker.bounds.center, OverlapChecker.bounds.extents, Quaternion.identity, CollisionCheckTargetLayer, QueryTriggerInteraction.Collide);
 
         selectabletile FoundTile = null;
         foreach (Collider col in hitColliders) 
         {
-            FoundTile = col.GetComponent<selectabletile>();
-            if (FoundTile != null)
+            if (col.CompareTag("TileMoverSelectable"))
             {
-                break;
+                selectabletile overlappingtile = col.gameObject.GetComponentInParent<selectabletile>();
+                if (overlappingtile != null)
+                {
+                    if (overlappingtile != FocusedTile)// (FoundTile == FocusedTile) can be true when the Focused tile is 2 tiles long - a Loopie Tile
+                    {
+                        FoundTile = overlappingtile;
+                        break;
+                    }
+                    else
+                    {
+                        Debug.Log("Colliding with self found");
+                    }
+                }
+            }
+            else if (col.CompareTag("StopSelectedTileMovement"))
+            {
+                Result.CollidingWithNonTile = true;
+                Debug.Log("Colliding NonTile found");
+
             }
         }
 
-        if (!FoundTile)
+        if (FoundTile)
         {
-            return null;
-        }
+            Result.CollidingTile = FoundTile;
+            Debug.Log("CollidingTile found");
 
-        if (FoundTile == FocusedTile)
-        {
-            return null;// (FoundTile == FocusedTile) can be true when the Focused tile is 2 tiles long - a Loopie Tile
         }
-        else 
-        {
-            return FoundTile;
-        }
-
+        return Result;
     }
 
 
