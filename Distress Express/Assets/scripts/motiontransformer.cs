@@ -36,6 +36,7 @@ public class motiontransformer : MonoBehaviour
     {
         BoxRailCollider = GetComponent<BoxCollider>();//linear rail
         SphereRailCollider = GetComponent<SphereCollider>();//quarter circle rail
+        LoopieRailCollider = GetComponent<CapsuleCollider>();//loopie rail
         RailTile = SelectableTile.GetComponent<selectabletile>();
     }
 

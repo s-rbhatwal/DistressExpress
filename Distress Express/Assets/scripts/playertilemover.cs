@@ -152,14 +152,14 @@ public class playertilemover : MonoBehaviour
                     }
                     else
                     {
-                        Debug.Log("Colliding with self found");
+                        //Debug.Log("Colliding with self found");
                     }
                 }
             }
             else if (col.CompareTag("StopSelectedTileMovement"))
             {
                 Result.CollidingWithNonTile = true;
-                Debug.Log("Colliding NonTile found");
+                //Debug.Log("Colliding NonTile found");
 
             }
         }
@@ -167,7 +167,7 @@ public class playertilemover : MonoBehaviour
         if (FoundTile)
         {
             Result.CollidingTile = FoundTile;
-            Debug.Log("CollidingTile found");
+            //Debug.Log("CollidingTile found");
 
         }
         return Result;
